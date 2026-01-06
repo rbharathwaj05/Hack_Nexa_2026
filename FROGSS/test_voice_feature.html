@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Voice Feature Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .test-card {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover {
+            background: #0056b3;
+        }
+        .status {
+            padding: 10px;
+            border-radius: 4px;
+            margin: 10px 0;
+        }
+        .success { background: #d4edda; color: #155724; }
+        .error { background: #f8d7da; color: #721c24; }
+        .info { background: #d1ecf1; color: #0c5460; }
+    </style>
+</head>
+<body>
+    <h1>🔊 Voice Feature Test</h1>
+    
+    <div class="test-card">
+        <h2>1. Check Browser Support</h2>
+        <div id="browserSupport" class="status info">Checking...</div>
+        <div id="voicesList" class="status info"></div>
+    </div>
+    
+    <div class="test-card">
+        <h2>2. Test Female Voice</h2>
+        <p>Click to test voice with female voice selection:</p>
+        <button onclick="testFemaleVoice()">🔊 Test Female Voice</button>
+        <button onclick="stopVoice()">⏹ Stop</button>
+        <div id="voiceTestResult" class="status"></div>
+    </div>
+    
+    <div class="test-card">
+        <h2>3. Test Customer Service Response</h2>
+        <p>Simulates a delivery issue response:</p>
+        <button onclick="testCustomerServiceVoice()">🎤 Test Customer Service Voice</button>
+        <button onclick="toggleAutoVoice()">Toggle Auto-Voice: <span id="voiceToggleStatus">ON</span></button>
+        <div id="customerServiceResult" class="status"></div>
+    </div>
+    
+    <div class="test-card">
+        <h2>4. Test with Actual Backend</h2>
+        <p>Tests with real backend API:</p>
+        <input type="text" id="testCustomerId" placeholder="Customer ID" value="CUST12345" style="padding: 8px; margin: 5px;">
+        <input type="text" id="testMessage" placeholder="Message" value="My order ORD123 is delayed" style="padding: 8px; margin: 5px; width: 300px;">
+        <button onclick="testWithBackend()">🚀 Test with Backend</button>
+        <div id="backendTestResult" class="status"></div>
+    </div>
+
+    <script>
+        let autoVoiceEnabled = true;
+        let availableVoices = [];
+        
+        // Load voices on page load
+        window.addEventListener('DOMContentLoaded', () => {
+            checkBrowserSupport();
+            loadVoices();
+            
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.onvoiceschanged = loadVoices;
+            }
+        });
+        
+        function checkBrowserSupport() {
+            const supportDiv = document.getElementById('browserSupport');
+            if ('speechSynthesis' in window) {
+                supportDiv.className = 'status success';
+                supportDiv.textContent = '✅ Speech Synthesis API is supported!';
+            } else {
+                supportDiv.className = 'status error';
+                supportDiv.textContent = '❌ Speech Synthesis API is NOT supported in this browser';
+            }
+        }
+        
+        function loadVoices() {
+            if ('speechSynthesis' in window) {
+                availableVoices = window.speechSynthesis.getVoices();
+                const voicesList = document.getElementById('voicesList');
+                
+                // Find female voices
+                const femaleKeywords = ['zira', 'hazel', 'susan', 'karen', 'samantha', 'victoria', 'female'];
+                const femaleVoices = availableVoices.filter(v => 
+                    femaleKeywords.some(keyword => v.name.toLowerCase().includes(keyword))
+                );
+                
+                let html = `<strong>Total voices:</strong> ${availableVoices.length}<br>`;
+                if (femaleVoices.length > 0) {
+                    html += `<strong>Female voices found:</strong><br>`;
+                    femaleVoices.forEach(v => {
+                        html += `• ${v.name} (${v.lang})<br>`;
+                    });
+                } else {
+                    html += `<strong>No specific female voices found, will use available English voices</strong>`;
+                }
+                voicesList.innerHTML = html;
+            }
+        }
+        
+        function speakText(text, force = true) {
+            if (!('speechSynthesis' in window)) {
+                alert('Speech synthesis not supported');
+                return;
+            }
+            
+            window.speechSynthesis.cancel();
+            
+            const utterance = new SpeechSynthesisUtterance(text);
+            
+            // Find female voice
+            let femaleVoice = null;
+            const femaleKeywords = ['zira', 'hazel', 'susan', 'karen', 'samantha', 'victoria', 'female'];
+            
+            for (const voice of availableVoices) {
+                const voiceName = voice.name.toLowerCase();
+                if (femaleKeywords.some(keyword => voiceName.includes(keyword))) {
+                    femaleVoice = voice;
+                    break;
+                }
+            }
+            
+            if (!femaleVoice && availableVoices.length > 1) {
+                const enVoices = availableVoices.filter(v => v.lang.startsWith('en'));
+                femaleVoice = enVoices.length > 1 ? enVoices[1] : enVoices[0] || availableVoices[1];
+            }
+            
+            if (femaleVoice) {
+                utterance.voice = femaleVoice;
+                console.log('Using voice:', femaleVoice.name);
+            }
+            
+            utterance.rate = 0.95;
+            utterance.pitch = 1.0;
+            utterance.volume = 1.0;
+            utterance.lang = 'en-US';
+            
+            utterance.onstart = () => {
+                console.log('Voice started');
+            };
+            
+            utterance.onend = () => {
+                console.log('Voice ended');
+            };
+            
+            utterance.onerror = (e) => {
+                console.error('Voice error:', e);
+            };
+            
+            window.speechSynthesis.speak(utterance);
+        }
+        
+        function stopVoice() {
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+            }
+        }
+        
+        function testFemaleVoice() {
+            const resultDiv = document.getElementById('voiceTestResult');
+            const testText = "Hello! This is a test of the female voice feature. Good Morning! How may I help you?";
+            
+            resultDiv.className = 'status info';
+            resultDiv.textContent = '🔊 Speaking: ' + testText;
+            
+            speakText(testText, true);
+        }
+        
+        function testCustomerServiceVoice() {
+            const resultDiv = document.getElementById('customerServiceResult');
+            const responseText = `Good Afternoon! How may I help you Sir?
+
+I understand your concern regarding order ORD123. Let me review the delivery status for you.
+
+Based on my analysis, the delay appears to be due to high order volume during peak season, which has temporarily affected our logistics network. Additionally, there may have been weather-related delays in transit.
+
+I've escalated your order to our priority shipping queue, and you should receive an updated tracking notification within 24 hours. As a gesture of goodwill, we're also offering you a 10% discount on your next purchase.
+
+I sincerely apologize for this inconvenience. Your order is our priority, and we're doing everything possible to ensure it reaches you soon.`;
+            
+            resultDiv.className = 'status success';
+            resultDiv.innerHTML = '<strong>Response:</strong><br>' + responseText.replace(/\n/g, '<br>');
+            
+            if (autoVoiceEnabled) {
+                speakText(responseText, true);
+            }
+        }
+        
+        function toggleAutoVoice() {
+            autoVoiceEnabled = !autoVoiceEnabled;
+            document.getElementById('voiceToggleStatus').textContent = autoVoiceEnabled ? 'ON' : 'OFF';
+        }
+        
+        async function testWithBackend() {
+            const resultDiv = document.getElementById('backendTestResult');
+            const customerId = document.getElementById('testCustomerId').value || 'CUST12345';
+            const message = document.getElementById('testMessage').value || 'My order ORD123 is delayed';
+            
+            resultDiv.className = 'status info';
+            resultDiv.textContent = '⏳ Testing with backend...';
+            
+            try {
+                const response = await fetch('http://localhost:8000/message', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ customer_id: customerId, message: message })
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`Backend error: ${response.status}`);
+                }
+                
+                const data = await response.json();
+                const responseText = data.gemini_response || data.reason || 'Response received';
+                
+                resultDiv.className = 'status success';
+                resultDiv.innerHTML = `
+                    <strong>✅ Backend Response:</strong><br>
+                    <strong>Action:</strong> ${data.action}<br>
+                    <strong>Intent:</strong> ${data.intent}<br>
+                    <strong>Response:</strong><br>
+                    ${escapeHtml(responseText).replace(/\n/g, '<br>')}
+                `;
+                
+                if (autoVoiceEnabled && responseText && responseText.length > 10) {
+                    speakText(responseText, true);
+                }
+                
+            } catch (error) {
+                resultDiv.className = 'status error';
+                resultDiv.textContent = '❌ Error: ' + error.message + '. Make sure backend is running on http://localhost:8000';
+            }
+        }
+        
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+    </script>
+</body>
+</html>
+
+

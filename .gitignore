@@ -1,0 +1,31 @@
+# Dependencies
+node_modules/
+__pycache__/
+*.py[cod]
+
+# System logs
+logs/
+*.log
+
+# Cache and temporary files
+audio_cache/
+.next/
+dist/
+build/
+.cache/
+
+# Environment variables
+.env
+.env.local
+
+# IDE settings
+.vscode/
+.idea/
+
+# Large Data & Models (Excluded from Git)
+FROGSS/ecommerce/ecom_product_data.csv
+*.pkl
+
+# Other
+.DS_Store
+Thumbs.db

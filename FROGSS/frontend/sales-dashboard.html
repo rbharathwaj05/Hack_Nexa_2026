@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sales Dashboard - FROGSS</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        .sales-card {
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+            background: white;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .metric-value {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #007bff;
+        }
+
+        .metric-label {
+            color: #666;
+            font-size: 0.9rem;
+        }
+
+        .product-row {
+            padding: 10px;
+            border-bottom: 1px solid #eee;
+        }
+
+        .product-row:hover {
+            background: #f8f9fa;
+        }
+
+        .period-selector {
+            margin-bottom: 20px;
+        }
+
+        table {
+            font-size: 0.9rem;
+        }
+    </style>
+</head>
+
+<body>
+    <!-- Navigation Menu -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="index.html">🐸 FROGSS</a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav">
+                    <li class="nav-item">
+                        <a class="nav-link" href="index.html">Home</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link active" href="sales-dashboard.html">Sales Dashboard</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="customer-service.html">Customer Service</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="http://localhost:8000/docs" target="_blank">API Docs</a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container-fluid mt-4">
+        <h1 class="mb-4">📊 Sales Dashboard</h1>
+
+        <!-- Period Selector -->
+        <div class="period-selector">
+            <button class="btn btn-primary" onclick="loadWeeklySales()">Weekly Report</button>
+            <button class="btn btn-success" onclick="loadMonthlySales()">Monthly Report</button>
+            <button class="btn btn-info" onclick="loadYearlySales()">Yearly Report</button>
+        </div>
+
+        <!-- Summary Cards -->
+        <div class="row mb-4" id="summaryCards">
+            <div class="col-md-3">
+                <div class="sales-card">
+                    <div class="metric-label">Total Sales</div>
+                    <div class="metric-value" id="totalSales">0</div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="sales-card">
+                    <div class="metric-label">Total Revenue</div>
+                    <div class="metric-value" id="totalRevenue">₹0</div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="sales-card">
+                    <div class="metric-label">Total Quantity</div>
+                    <div class="metric-value" id="totalQuantity">0</div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="sales-card">
+                    <div class="metric-label">Period</div>
+                    <div class="metric-value" id="period" style="font-size: 1.2rem;">-</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Top Products -->
+        <div class="row">
+            <div class="col-md-12">
+                <div class="sales-card">
+                    <h3>Top Products</h3>
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Product ID</th>
+                                    <th>Product Name</th>
+                                    <th>Revenue</th>
+                                    <th>Quantity</th>
+                                    <th>Orders</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="topProductsTable">
+                                <tr>
+                                    <td colspan="6" class="text-center">Loading...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Charts -->
+        <div class="row">
+            <div class="col-md-6">
+                <div class="sales-card">
+                    <h3>Revenue Chart</h3>
+                    <canvas id="revenueChart"></canvas>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="sales-card">
+                    <h3>Top Products Chart</h3>
+                    <canvas id="productsChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE_URL = window.location.hostname === 'localhost'
+            ? 'http://localhost:8000'
+            : `http://${window.location.hostname}:8000`;
+
+        let revenueChart = null;
+        let productsChart = null;
+
+        async function loadWeeklySales() {
+            try {
+                const response = await fetch(`${API_BASE_URL}/sales/weekly`);
+                const data = await response.json();
+                displaySalesData(data);
+            } catch (error) {
+                console.error('Error loading weekly sales:', error);
+                alert('Error loading weekly sales data');
+            }
+        }
+
+        async function loadMonthlySales() {
+            try {
+                const response = await fetch(`${API_BASE_URL}/sales/monthly`);
+                const data = await response.json();
+                displaySalesData(data);
+            } catch (error) {
+                console.error('Error loading monthly sales:', error);
+                alert('Error loading monthly sales data');
+            }
+        }
+
+        async function loadYearlySales() {
+            try {
+                const response = await fetch(`${API_BASE_URL}/sales/yearly`);
+                const data = await response.json();
+                displaySalesData(data);
+            } catch (error) {
+                console.error('Error loading yearly sales:', error);
+                alert('Error loading yearly sales data');
+            }
+        }
+
+        function displaySalesData(data) {
+            // Update summary cards
+            document.getElementById('totalSales').textContent = data.total_orders || 0;
+            document.getElementById('totalRevenue').textContent = `₹${(data.total_revenue || 0).toLocaleString('en-IN')}`;
+            document.getElementById('totalQuantity').textContent = data.total_quantity || 0;
+            document.getElementById('period').textContent = data.period || '-';
+
+            // Update top products table
+            const tableBody = document.getElementById('topProductsTable');
+            tableBody.innerHTML = '';
+
+            if (data.product_wise && data.product_wise.length > 0) {
+                data.product_wise.slice(0, 20).forEach(product => {
+                    const row = document.createElement('tr');
+                    row.className = 'product-row';
+                    row.innerHTML = `
+                        <td>${product.product_id || '-'}</td>
+                        <td>${(product.product_name || '-').substring(0, 50)}</td>
+                        <td>₹${(product.total_revenue || 0).toLocaleString('en-IN')}</td>
+                        <td>${product.total_quantity || 0}</td>
+                        <td>${product.order_count || 0}</td>
+                        <td><button class="btn btn-sm btn-primary" onclick="viewProductDetails('${product.product_id}')">View Details</button></td>
+                    `;
+                    tableBody.appendChild(row);
+                });
+            } else {
+                tableBody.innerHTML = '<tr><td colspan="6" class="text-center">No data available</td></tr>';
+            }
+
+            // Update charts
+            updateCharts(data);
+        }
+
+        function updateCharts(data) {
+            if (!data.product_wise || data.product_wise.length === 0) return;
+
+            const topProducts = data.product_wise.slice(0, 10);
+            const productNames = topProducts.map(p => (p.product_name || 'Unknown').substring(0, 30));
+            const revenues = topProducts.map(p => p.total_revenue || 0);
+
+            // Revenue Chart
+            const revenueCtx = document.getElementById('revenueChart').getContext('2d');
+            if (revenueChart) revenueChart.destroy();
+            revenueChart = new Chart(revenueCtx, {
+                type: 'bar',
+                data: {
+                    labels: productNames,
+                    datasets: [{
+                        label: 'Revenue (₹)',
+                        data: revenues,
+                        backgroundColor: 'rgba(54, 162, 235, 0.6)',
+                        borderColor: 'rgba(54, 162, 235, 1)',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+
+            // Products Chart (Pie)
+            const productsCtx = document.getElementById('productsChart').getContext('2d');
+            if (productsChart) productsChart.destroy();
+            productsChart = new Chart(productsCtx, {
+                type: 'pie',
+                data: {
+                    labels: productNames,
+                    datasets: [{
+                        data: revenues,
+                        backgroundColor: [
+                            'rgba(255, 99, 132, 0.6)',
+                            'rgba(54, 162, 235, 0.6)',
+                            'rgba(255, 206, 86, 0.6)',
+                            'rgba(75, 192, 192, 0.6)',
+                            'rgba(153, 102, 255, 0.6)',
+                            'rgba(255, 159, 64, 0.6)',
+                            'rgba(199, 199, 199, 0.6)',
+                            'rgba(83, 102, 255, 0.6)',
+                            'rgba(255, 99, 255, 0.6)',
+                            'rgba(99, 255, 132, 0.6)'
+                        ]
+                    }]
+                },
+                options: {
+                    responsive: true
+                }
+            });
+        }
+
+        async function viewProductDetails(productId) {
+            try {
+                const response = await fetch(`${API_BASE_URL}/sales/product/${productId}`);
+                const data = await response.json();
+
+                // Display in modal or alert
+                alert(`Product Analysis:\n\n` +
+                    `Product: ${data.product_name}\n` +
+                    `Total Revenue: ₹${(data.total_revenue || 0).toLocaleString('en-IN')}\n` +
+                    `Total Quantity: ${data.total_quantity || 0}\n` +
+                    `Total Orders: ${data.total_orders || 0}\n` +
+                    `Avg Order Value: ₹${(data.avg_order_value || 0).toFixed(2)}`);
+            } catch (error) {
+                console.error('Error loading product details:', error);
+                alert('Error loading product details');
+            }
+        }
+
+        // Load weekly sales on page load
+        window.onload = function () {
+            loadWeeklySales();
+        };
+    </script>
+</body>
+
+</html>

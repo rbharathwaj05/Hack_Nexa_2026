@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Voice Customer Service - FROGSS</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        .header p {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+
+        .card {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            margin-bottom: 20px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #333;
+            font-size: 14px;
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 15px;
+            transition: all 0.3s;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .form-group textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        .button-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-top: 25px;
+        }
+
+        .btn {
+            padding: 15px 30px;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-voice {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+        }
+
+        .btn-voice:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(245, 87, 108, 0.4);
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .response-section {
+            margin-top: 30px;
+            padding: 25px;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            border-radius: 15px;
+            display: none;
+        }
+
+        .response-section.active {
+            display: block;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .greeting {
+            font-size: 1.3em;
+            font-weight: 600;
+            color: #667eea;
+            margin-bottom: 15px;
+        }
+
+        .ai-response {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            line-height: 1.6;
+            color: #333;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .audio-player {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .audio-player audio {
+            width: 100%;
+            margin-top: 10px;
+        }
+
+        .audio-label {
+            font-weight: 600;
+            color: #667eea;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .loading.active {
+            display: block;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            margin-left: 10px;
+        }
+
+        .status-online {
+            background: #4caf50;
+            color: white;
+        }
+
+        .icon {
+            font-size: 1.2em;
+        }
+
+        .info-box {
+            background: #e3f2fd;
+            border-left: 4px solid #2196f3;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+        }
+
+        .info-box p {
+            margin: 5px 0;
+            color: #1976d2;
+        }
+    </style>
+</head>
+
+<body>
+    <!-- Navigation Menu -->
+    <nav style="background: rgba(0,0,0,0.3); padding: 15px; margin-bottom: 20px;">
+        <div style="max-width: 900px; margin: 0 auto; display: flex; gap: 20px; align-items: center;">
+            <a href="index.html" style="color: white; text-decoration: none; font-weight: 600;">🐸 FROGSS</a>
+            <a href="index.html" style="color: white; text-decoration: none;">Home</a>
+            <a href="sales-dashboard.html" style="color: white; text-decoration: none;">Sales Dashboard</a>
+            <a href="customer-service.html"
+                style="color: white; text-decoration: none; border-bottom: 2px solid white;">Customer Service</a>
+            <a href="http://localhost:8000/docs" target="_blank" style="color: white; text-decoration: none;">API
+                Docs</a>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="header">
+            <h1>🎤 AI Voice Customer Service</h1>
+            <p>Real-time voice responses powered by Gemini AI <span class="status-badge status-online">● LIVE</span></p>
+        </div>
+
+        <div class="card">
+            <div class="info-box">
+                <p><strong>🌟 Features:</strong></p>
+                <p>✓ Time-aware greetings (Good Morning/Afternoon/Evening)</p>
+                <p>✓ Gender-aware addressing (Sir/Madam)</p>
+                <p>✓ Real-time voice playback in browser</p>
+                <p>✓ AI-powered delay explanations</p>
+            </div>
+
+            <form id="customerForm">
+                <div class="form-group">
+                    <label for="customerName">Customer Name *</label>
+                    <input type="text" id="customerName" placeholder="Enter customer name" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="gender">Gender *</label>
+                    <select id="gender" required>
+                        <option value="">Select gender</option>
+                        <option value="Male">Male</option>
+                        <option value="Female">Female</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="orderId">Order ID</label>
+                    <input type="text" id="orderId" placeholder="e.g., ORD12345">
+                </div>
+
+                <div class="form-group">
+                    <label for="delayReason">Delay Reason</label>
+                    <textarea id="delayReason" placeholder="e.g., Heavy traffic in delivery area"></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label for="expectedDelivery">Expected Delivery</label>
+                    <input type="text" id="expectedDelivery" placeholder="e.g., Tomorrow 6 PM">
+                </div>
+
+                <div class="button-group">
+                    <button type="button" class="btn btn-primary" onclick="getTextResponse()">
+                        <span class="icon">💬</span> Get Text Response
+                    </button>
+                    <button type="button" class="btn btn-voice" onclick="getVoiceResponse()">
+                        <span class="icon">🎤</span> Get Voice Response
+                    </button>
+                </div>
+            </form>
+
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <p>Generating AI response...</p>
+            </div>
+
+            <div class="response-section" id="responseSection">
+                <div class="greeting" id="greeting"></div>
+                <div class="ai-response" id="aiResponse"></div>
+                <div class="audio-player" id="audioPlayer" style="display: none;">
+                    <div class="audio-label">
+                        <span class="icon">🔊</span> Voice Response (Click play to hear)
+                    </div>
+                    <audio id="audioElement" controls autoplay></audio>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:8000';
+
+        async function getTextResponse() {
+            const name = document.getElementById('customerName').value;
+            const gender = document.getElementById('gender').value;
+            const orderId = document.getElementById('orderId').value;
+            const delayReason = document.getElementById('delayReason').value;
+            const expectedDelivery = document.getElementById('expectedDelivery').value;
+
+            if (!name || !gender) {
+                alert('Please fill in customer name and gender');
+                return;
+            }
+
+            showLoading(true);
+            hideResponse();
+
+            try {
+                let response;
+
+                if (orderId && delayReason) {
+                    // Get delay explanation
+                    response = await fetch(`${API_BASE}/customer-service/explain-delay`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            order_id: orderId,
+                            customer_name: name,
+                            customer_gender: gender,
+                            delay_reason: delayReason,
+                            expected_delivery: expectedDelivery || 'soon'
+                        })
+                    });
+                } else {
+                    // Get simple greeting
+                    response = await fetch(`${API_BASE}/customer-service/greeting?customer_name=${encodeURIComponent(name)}&gender=${encodeURIComponent(gender)}`);
+                }
+
+                const data = await response.json();
+
+                showLoading(false);
+                displayTextResponse(data);
+            } catch (error) {
+                showLoading(false);
+                alert('Error: ' + error.message);
+            }
+        }
+
+        async function getVoiceResponse() {
+            const name = document.getElementById('customerName').value;
+            const gender = document.getElementById('gender').value;
+            const orderId = document.getElementById('orderId').value;
+            const delayReason = document.getElementById('delayReason').value;
+            const expectedDelivery = document.getElementById('expectedDelivery').value;
+
+            if (!name || !gender) {
+                alert('Please fill in customer name and gender');
+                return;
+            }
+
+            showLoading(true);
+            hideResponse();
+
+            try {
+                let url;
+                let options = {};
+
+                if (orderId && delayReason) {
+                    // Get voice delay explanation
+                    url = `${API_BASE}/customer-service/voice-response`;
+                    options = {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            order_id: orderId,
+                            customer_name: name,
+                            customer_gender: gender,
+                            delay_reason: delayReason,
+                            expected_delivery: expectedDelivery || 'soon'
+                        })
+                    };
+                } else {
+                    // Get voice greeting
+                    url = `${API_BASE}/customer-service/voice-greeting?customer_name=${encodeURIComponent(name)}&gender=${encodeURIComponent(gender)}`;
+                }
+
+                const response = await fetch(url, options);
+                const audioBlob = await response.blob();
+
+                showLoading(false);
+                playVoiceResponse(audioBlob, name, gender);
+            } catch (error) {
+                showLoading(false);
+                alert('Error: ' + error.message);
+            }
+        }
+
+        function displayTextResponse(data) {
+            const greetingEl = document.getElementById('greeting');
+            const responseEl = document.getElementById('aiResponse');
+
+            if (data.greeting) {
+                greetingEl.textContent = data.greeting;
+            } else if (data.full_response) {
+                const lines = data.full_response.split('\n');
+                greetingEl.textContent = lines[0];
+                responseEl.textContent = lines.slice(1).join('\n').trim();
+            }
+
+            if (data.explanation) {
+                responseEl.textContent = data.explanation;
+            }
+
+            document.getElementById('audioPlayer').style.display = 'none';
+            showResponse();
+        }
+
+        function playVoiceResponse(audioBlob, name, gender) {
+            const audioUrl = URL.createObjectURL(audioBlob);
+            const audioElement = document.getElementById('audioElement');
+
+            audioElement.src = audioUrl;
+
+            // Get greeting text for display
+            fetch(`${API_BASE}/customer-service/greeting?customer_name=${encodeURIComponent(name)}&gender=${encodeURIComponent(gender)}`)
+                .then(res => res.json())
+                .then(data => {
+                    document.getElementById('greeting').textContent = data.greeting;
+                    document.getElementById('aiResponse').textContent = '🎤 Playing voice response...';
+                });
+
+            document.getElementById('audioPlayer').style.display = 'block';
+            showResponse();
+        }
+
+        function showLoading(show) {
+            document.getElementById('loading').classList.toggle('active', show);
+        }
+
+        function showResponse() {
+            document.getElementById('responseSection').classList.add('active');
+        }
+
+        function hideResponse() {
+            document.getElementById('responseSection').classList.remove('active');
+        }
+    </script>
+</body>
+
+</html>
